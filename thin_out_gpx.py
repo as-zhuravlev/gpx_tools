@@ -47,8 +47,34 @@ def distance_to_line(point, line_a, line_b):
     else:
         return min(ap, bp)
 
+
+def calc_dist(a, b):
+    coords_1 = (a.latitude, a.longitude)
+    coords_2 = (b.latitude, b.longitude)
+    return geopy.distance.distance(coords_1, coords_2).m
+
+    
+def filter_out_position_noise_during_pauses(track_points):
+    DISTANCE_THRESHOLD = 70
+    curr = 0
+    noisy_dist = 0
+    filtered_points = [track_points[0]]
+    length = 0
+    for i in range(1, len(track_points)):
+        dist = calc_dist(track_points[curr], track_points[i])
+        length += calc_dist(track_points[i-1], track_points[i])
+        if dist > DISTANCE_THRESHOLD:
+            if length < 210 or i - curr < 4:
+                for j in range(curr + 1, i):
+                    filtered_points.append(track_points[j])
+            length = 0
+            curr = i
+           
+    return filtered_points
+
 def thin_out_gpx(in_path, out_path, point_count):
     points = load_track_points(in_path)
+    points = filter_out_position_noise_during_pauses(points)
     dist_to_neighbours = heapdict.heapdict()
     neighbours = {}
 
